@@ -1,0 +1,12 @@
+{
+  "name": "opencode-cognee",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Cognee memory for OpenCode V2, adapted from the Claude Code / Codex hook pipeline",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "dependencies": {
+    "@opencode/plugin": "2.5.1"
+  }
+}
