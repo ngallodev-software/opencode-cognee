@@ -6,7 +6,7 @@ plugins already have carries over: dataset selection, recall modes, capture
 policy, redaction, the durable outbox, and session sync.
 
 The official `@cognee/cognee-opencode` package targets the OpenCode V1 plugin
-API (`@opencode-ai/plugin` 1.18.28–1.18.29) and is not published on npm, so it
+API (`@opencode-ai/plugin` 1.18.28-1.18.29) and is not published on npm, so it
 cannot run on OpenCode V2. This adapter maps the V2 lifecycle onto the same
 Python hooks.
 
@@ -22,15 +22,15 @@ OpenCode watches that directory and loads the plugin without a restart.
 
 ## Layout
 
-- `index.ts` – the `Plugin.define` entrypoint; registers hooks, events and tools.
-- `src/config.ts` – resolves the Cognee connection from plugin options, the
+- `index.ts`: the `Plugin.define` entrypoint; registers hooks, events and tools.
+- `src/config.ts`: resolves the Cognee connection from plugin options, the
   process environment, then `~/.cognee/.env`.
-- `src/bridge.ts` – runs `hooks/hook_runner.py <script>` with the payload shape
+- `src/bridge.ts`: runs `hooks/hook_runner.py <script>` with the payload shape
   the hooks expect, and parses their `hookSpecificOutput`.
-- `src/sessions.ts` – keeps per-OpenCode-session state and maps the lifecycle.
-- `src/tools.ts` – registers `cognee_search`, `cognee_remember`,
+- `src/sessions.ts`: keeps per-OpenCode-session state and maps the lifecycle.
+- `src/tools.ts`: registers `cognee_search`, `cognee_remember`,
   `cognee_switch_dataset` and `cognee_status`.
-- `hooks/` – the Cognee integrations hook scripts from the
+- `hooks/`: the Cognee integrations hook scripts from the
   `cognee-lan-agents-2026-12-10` bundle. They keep their Apache-2.0 license
   (see `LICENSE`). The only changes are the state directory
   (`~/.cognee-plugin/opencode` instead of `.../claude-code`) and the plugin key
@@ -86,9 +86,9 @@ the process environment, then `~/.cognee/.env`, then the default below.
 
 ## State and logs
 
-- `~/.cognee-plugin/opencode/` – hook state, session records, the outbox,
+- `~/.cognee-plugin/opencode/`: hook state, session records, the outbox,
   `hook.log` and `opencode-plugin.log`.
-- `~/.cognee/.env` – the shared Cognee connection (mode 600), also read by the
+- `~/.cognee/.env`: the shared Cognee connection (mode 600), also read by the
   Claude Code and Codex plugins.
 
 ## Uninstall
