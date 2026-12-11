@@ -20,7 +20,7 @@ from event_names import event_fields
 
 ENV_NAME = "COGNEE_CLAUDE_CLEAR_AFTER_MESSAGE"
 TRUTHY = {"1", "true", "yes", "on"}
-PLUGIN_DIR = Path.home() / ".cognee-plugin" / "claude-code"
+PLUGIN_DIR = Path.home() / ".cognee-plugin" / "opencode"
 LOG_FILE = PLUGIN_DIR / "hook.log"
 
 

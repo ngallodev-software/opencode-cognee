@@ -5,10 +5,10 @@ Usage:
 
 Computes a usage rollup purely from this plugin's local state files - no
 network, no import of the cognee package:
-    ~/.cognee-plugin/claude-code/hook.log
-    ~/.cognee-plugin/claude-code/save_counter.json
-    ~/.cognee-plugin/claude-code/last_recall.json
-    ~/.cognee-plugin/claude-code/recall-audit.log
+    ~/.cognee-plugin/opencode/hook.log
+    ~/.cognee-plugin/opencode/save_counter.json
+    ~/.cognee-plugin/opencode/last_recall.json
+    ~/.cognee-plugin/opencode/recall-audit.log
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from pathlib import Path
 
 # State this plugin's hooks write (mirrors _plugin_common._PLUGIN_DIR). The
 # codex copy of this file points at ".../codex"; each copy reads its own dir.
-_PLUGIN_DIR = Path.home() / ".cognee-plugin" / "claude-code"
+_PLUGIN_DIR = Path.home() / ".cognee-plugin" / "opencode"
 
 
 # ---------------------------------------------------------------------------

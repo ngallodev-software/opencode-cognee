@@ -16,7 +16,7 @@ from _injection_ledger import atomic_json
 def _paths():
     return (
         Path.home() / ".claude" / "settings.json",
-        Path.home() / ".cognee-plugin" / "claude-code" / "auto-memory.json",
+        Path.home() / ".cognee-plugin" / "opencode" / "auto-memory.json",
     )
 
 
@@ -59,6 +59,7 @@ def _write_settings(path: Path, data: dict) -> None:
 
 
 def restore() -> bool:
+    return False  # OpenCode copy: ~/.claude/settings.json is not ours to change.
     settings_path, marker_path = _paths()
     if not marker_path.exists():
         return False  # Nothing of ours to give back; leave ~/.claude untouched.
@@ -119,7 +120,12 @@ def configure() -> str:
 
 
 def sync(cloud: bool) -> str:
-    """Take over native memory in cloud mode; anywhere else give back what we changed."""
+    """Take over native memory in cloud mode; anywhere else give back what we changed.
+
+    OpenCode copy: Claude Code's auto-memory setting belongs to the Claude Code
+    plugin, so this copy never edits or restores ~/.claude/settings.json.
+    """
+    return ""
     if cloud:
         return configure()
     return "Cognee restored the previous auto-memory setting." if restore() else ""

@@ -3,6 +3,11 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Cognee memory for OpenCode V2, adapted from the Claude Code / Codex hook pipeline",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ngallodev-software/opencode-cognee.git"
+  },
   "exports": {
     ".": "./index.ts"
   },

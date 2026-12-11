@@ -105,7 +105,7 @@ from pathlib import Path
 # Set per host copy. The Codex, Cursor and Antigravity copies also still index a
 # new repository unasked and send a remote server the local path (the ask-first
 # and clone-by-remote behaviour below is this copy's so far).
-_INTEGRATION = "claude-code"
+_INTEGRATION = "opencode"
 
 UNREACHABLE = "UNREACHABLE"
 

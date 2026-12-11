@@ -24,7 +24,7 @@ def session_dir(session_id: str) -> Path:
         or not all(c.isalnum() or c in "._-" for c in session_id)
     ):
         raise ValueError("unsafe session id")
-    return Path.home() / ".cognee-plugin" / "claude-code" / "sessions" / session_id
+    return Path.home() / ".cognee-plugin" / "opencode" / "sessions" / session_id
 
 
 # On Windows a file another process has open (a reader, the indexer, an

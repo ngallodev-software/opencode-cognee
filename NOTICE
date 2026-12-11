@@ -1,0 +1,7 @@
+opencode-cognee
+Copyright 2026 ngallodev
+
+This product includes software from cognee-integrations
+(https://github.com/topoteretes/cognee-integrations), licensed under the
+Apache License, Version 2.0. The files under hooks/ are derived from its
+Claude Code plugin and were modified for OpenCode; README.md lists the changes.

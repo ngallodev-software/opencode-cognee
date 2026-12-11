@@ -49,7 +49,7 @@ def enabled(runtime: dict = None) -> bool:
 
 
 def root() -> Path:
-    return Path.home() / ".cognee-plugin" / "claude-code"
+    return Path.home() / ".cognee-plugin" / "opencode"
 
 
 def read(path: Path) -> dict:

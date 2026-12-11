@@ -98,7 +98,7 @@ while [ $# -gt 0 ]; do
     shift || true
 done
 
-PLUGIN_DIR="${HOME}/.cognee-plugin/claude-code"
+PLUGIN_DIR="${HOME}/.cognee-plugin/opencode"
 SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" >/dev/null 2>&1 && pwd)"
 runtime_json="$(python3 - <<'PY' "${PLUGIN_DIR}" "${SELF_DIR}" "${SERVER}" 2>/dev/null || true
 import json

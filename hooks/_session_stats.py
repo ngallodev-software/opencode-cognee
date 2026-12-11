@@ -78,7 +78,7 @@ def update(session_key: str, *, metadata: dict = None, **increments) -> bool:
 
 def previous(current: str, dataset: str = "", server_url: str = "") -> dict:
     candidates = []
-    root = Path.home() / ".cognee-plugin" / "claude-code" / "sessions"
+    root = Path.home() / ".cognee-plugin" / "opencode" / "sessions"
     for path in root.glob("*/stats.json"):
         if path.parent.name == current:
             continue
@@ -108,7 +108,7 @@ def summary(data: dict) -> str:
 
 def report(session_key: str = "", days: int = 7) -> dict:
     cutoff = time.time() - days * 86400
-    root = Path.home() / ".cognee-plugin" / "claude-code" / "sessions"
+    root = Path.home() / ".cognee-plugin" / "opencode" / "sessions"
     # Keep the seven-day total exact: sessions started before the window are
     # excluded rather than attributing their entire lifetime to this window.
     rows = [read(p.parent.name) for p in root.glob("*/stats.json")]

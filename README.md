@@ -30,11 +30,16 @@ OpenCode watches that directory and loads the plugin without a restart.
 - `src/sessions.ts`: keeps per-OpenCode-session state and maps the lifecycle.
 - `src/tools.ts`: registers `cognee_search`, `cognee_remember`,
   `cognee_switch_dataset` and `cognee_status`.
-- `hooks/`: the Cognee integrations hook scripts from the
-  `cognee-lan-agents-2026-12-10` bundle. They keep their Apache-2.0 license
-  (see `LICENSE`). The only changes are the state directory
-  (`~/.cognee-plugin/opencode` instead of `.../claude-code`) and the plugin key
-  and agent defaults (`opencode`, `opencode-agent`).
+- `hooks/`: the hook scripts from Cognee's Claude Code plugin in
+  [topoteretes/cognee-integrations](https://github.com/topoteretes/cognee-integrations),
+  under their Apache-2.0 license (see `LICENSE` and `NOTICE`). Changes for
+  OpenCode:
+  - state lives in `~/.cognee-plugin/opencode` instead of `.../claude-code`;
+  - the plugin key, agent name and session prefix default to `opencode`;
+  - the copy never edits or restores Claude Code's `autoMemoryEnabled` setting
+    in `~/.claude/settings.json`;
+  - the bridge sets `COGNEE_UPDATE_CHECK=off` by default, because the hooks'
+    update check tracks the Claude Code marketplace release.
 
 ## Hook mapping
 

@@ -54,6 +54,9 @@ export class Bridge {
       COGNEE_SESSION_PREFIX: "opencode",
       COGNEE_AGENT_NAME: "opencode-agent",
       COGNEE_BASE_URL: this.config.baseUrl,
+      // The hooks' update check compares against the Claude Code marketplace
+      // release, which says nothing about this plugin.
+      COGNEE_UPDATE_CHECK: process.env.COGNEE_UPDATE_CHECK ?? "off",
     }
     if (this.config.apiKey) env.COGNEE_API_KEY = this.config.apiKey
     if (this.config.dataset) env.COGNEE_PLUGIN_DATASET = this.config.dataset
