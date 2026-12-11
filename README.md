@@ -38,6 +38,9 @@ OpenCode watches that directory and loads the plugin without a restart.
   - the plugin key, agent name and session prefix default to `opencode`;
   - the copy never edits or restores Claude Code's `autoMemoryEnabled` setting
     in `~/.claude/settings.json`;
+  - the Claude observer is removed: `claude-observer.py` is not shipped and
+    `_observer.py` always reports it off, so the plugin never runs `claude -p`.
+    A local Cognee server needs its own `LLM_API_KEY` / `LLM_PROVIDER`;
   - the bridge sets `COGNEE_UPDATE_CHECK=off` by default, because the hooks'
     update check tracks the Claude Code marketplace release.
 

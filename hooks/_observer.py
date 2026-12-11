@@ -90,7 +90,13 @@ _TRUE = {"1", "true", "yes", "on"}
 
 
 def setting() -> str:
-    """``auto`` (default), ``true`` or ``false``."""
+    """``auto`` (default), ``true`` or ``false``.
+
+    OpenCode copy: the observer is removed (``claude-observer.py`` is not
+    shipped), so this is always ``false`` and no ``claude -p`` is ever run.
+    Local mode needs an ``LLM_API_KEY``/``LLM_PROVIDER`` of its own.
+    """
+    return "false"
     raw = os.environ.get(SETTING_ENV, "").strip().lower()
     if raw in _FALSE:
         return "false"
@@ -153,6 +159,7 @@ def find_claude() -> str:
     official installers put it (the hook's PATH is the launching shell's, which
     on a GUI launch may be minimal).
     """
+    return ""  # OpenCode copy: never locate or run the claude CLI.
     pinned = os.environ.get("COGNEE_OBSERVER_CLAUDE", "").strip()
     if pinned and os.access(pinned, os.X_OK):
         return pinned

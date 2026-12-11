@@ -340,7 +340,20 @@ def _resolve_llm() -> str:
     if reason == "claude_cli_missing":
         return "None — no LLM_API_KEY and no `claude` executable for the observer"
     if reason == "disabled":
-        return "None — no LLM_API_KEY; observer disabled (COGNEE_LLM_OBSERVER=false)"
+        # OpenCode copy: the observer is always off, so check the provider here.
+        from _observer import llm_key_configured, llm_provider_configured, server_dotenv_values
+
+        dotenv = server_dotenv_values()
+        if (
+            llm_key_configured()
+            or llm_provider_configured()
+            or str(dotenv.get("LLM_API_KEY") or "").strip()
+            or str(dotenv.get("LLM_PROVIDER") or "").strip()
+        ):
+            provider = (os.environ.get("LLM_PROVIDER") or "").strip() or "openai (default)"
+            model = (os.environ.get("LLM_MODEL") or "").strip() or "Default"
+            return f"Configured provider ({provider}, model {model})"
+        return "None — set LLM_API_KEY (and LLM_PROVIDER) for local mode; this plugin never uses `claude -p`"
     return "None — no LLM_API_KEY configured"
 
 
