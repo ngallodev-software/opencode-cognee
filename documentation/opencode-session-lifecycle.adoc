@@ -1,0 +1,29 @@
+= OpenCode Session Finalization
+:toc:
+
+== Requirements
+
+* OpenCode must not use the Claude Code parent-process heuristic to decide when an OpenCode session has ended.
+* The final graph synchronization must not start until the final OpenCode Stop hook has completed and its persistence acknowledgement has been received.
+* A missing, failed, or timed-out Stop acknowledgement must prevent final synchronization from reading a stale session snapshot.
+* An unacknowledged Stop save from any earlier turn must remain a blocker even if a later turn is saved successfully.
+* Claude and Codex hook hosts retain their existing process-watcher behavior.
+
+== Implementation
+
+The TypeScript OpenCode adapter marks its Python hook environment with COGNEE_HOST_RUNTIME=opencode. The shared session-start.py hook then records no guessed host PID and does not start exit-watcher.py for this runtime. OpenCode owns finalization through session.deleted and the plugin cleanup callback.
+
+SessionManager retains the in-flight idle promise. Both session deletion and plugin shutdown await it before sync-session-to-graph.py --session-end can run. The Stop hook returns a machine-readable cognee.stopStored acknowledgement after the Python writer has saved the final QA entry or durably queued it for replay. If the acknowledgement is absent or false, final sync is skipped and logged rather than submitting an old snapshot. Session state retains a sticky unconfirmed-save marker: a later successful Stop only confirms that later turn and cannot clear an earlier failed acknowledgement. Without exact replay/recovery of the failed QA entry, SessionEnd remains fail-closed for the whole session.
+
+== Acceptance criteria
+
+. OpenCode session startup does not invoke _find_claude_parent_pid() and does not launch a detached exit watcher.
+. A session deletion racing with an in-flight idle hook waits until the Stop write acknowledgement is received.
+. The final session sync is called only after the Stop-save acknowledgement.
+. A false or missing acknowledgement prevents final sync.
+. A later successful Stop acknowledgement does not clear an earlier failed acknowledgement; final sync stays skipped.
+. Other hook hosts continue to use the existing Claude/Codex process resolution and exit watcher.
+
+== Tests
+
+npm test covers the TypeScript lifecycle ordering and fail-closed cases, including a failed Stop-save followed by a successful later turn, as well as Python tests asserting that OpenCode skips Claude PID resolution while other hook hosts retain the legacy behavior.

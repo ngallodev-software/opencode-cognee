@@ -28,6 +28,7 @@ OpenCode watches that directory and loads the plugin without a restart.
 - `src/bridge.ts`: runs `hooks/hook_runner.py <script>` with the payload shape
   the hooks expect, and parses their `hookSpecificOutput`.
 - `src/sessions.ts`: keeps per-OpenCode-session state and maps the lifecycle.
+  It awaits the in-flight idle/Stop hook before SessionEnd sync and requires an explicit save acknowledgement.
 - `src/tools.ts`: registers `cognee_search`, `cognee_remember`,
   `cognee_switch_dataset` and `cognee_status`.
 - `hooks/`: the hook scripts from Cognee's Claude Code plugin in
@@ -66,7 +67,7 @@ Pass options in `opencode.json(c)`:
   "plugins": [
     {
       "package": "./plugins/cognee",
-      "options": { "recallTimeoutMs": 15000, "fileContext": false }
+      "options": { "localApiUrl": "http://127.0.0.1:8002", "recallTimeoutMs": 15000, "fileContext": false }
     }
   ]
 }
@@ -76,9 +77,12 @@ Without an explicit entry, OpenCode auto-loads the plugin from
 `~/.config/opencode/plugins/`. A value comes from the plugin option first, then
 the process environment, then `~/.cognee/.env`, then the default below.
 
+For a self-hosted Cognee API, set `localApiUrl` (or `COGNEE_LOCAL_API_URL`). The plugin passes this endpoint to its hooks and explicitly selects the local backend, so a local URL is not mistaken for a cloud deployment.
+
 | Option | Default | Purpose |
 | --- | --- | --- |
-| `baseUrl` | `COGNEE_BASE_URL` | Cognee server URL |
+| localApiUrl | COGNEE_LOCAL_API_URL | Local Cognee API URL; forces the local backend and bypasses cloud login |
+| baseUrl | COGNEE_BASE_URL | Cloud/managed Cognee server URL |
 | `apiKey` | `COGNEE_API_KEY` | API key, sent as `X-Api-Key` |
 | `dataset` | `COGNEE_PLUGIN_DATASET` | dataset for writes |
 | `python` | `python3` | interpreter for the hooks |
@@ -91,6 +95,12 @@ the process environment, then `~/.cognee/.env`, then the default below.
 | `compactTimeoutMs` | `120000` | PreCompact budget |
 | `syncTimeoutMs` | `120000` | SessionEnd sync budget |
 | `toolTimeoutMs` | `120000` | `cognee_*` tool budget |
+
+## Development
+
+Install the locked development dependencies with npm ci, then run npm test. The test command type-checks the TypeScript plugin, runs the Node lifecycle/configuration tests, and runs the Python hook tests.
+
+The Stop-save ordering barrier and OpenCode-native finalization are specified in [documentation/opencode-session-lifecycle.adoc](documentation/opencode-session-lifecycle.adoc).
 
 ## State and logs
 

@@ -12,6 +12,14 @@
     ".": "./index.ts"
   },
   "dependencies": {
-    "@opencode/plugin": "2.5.1"
+    "@opencode/plugin": "2.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  },
+  "scripts": {
+    "test": "tsc --noEmit && tsx --test tests/*.test.ts && python -m unittest discover -s tests -p \"test_*.py\""
   }
 }

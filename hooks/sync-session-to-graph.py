@@ -221,7 +221,11 @@ def _load_resolved() -> tuple:
 
     if not session_key:
         hook_log("sync_missing_session_key")
-    data = load_resolved(session_key=session_key)
+    # User identity endpoints are authenticated control-plane routes. In the
+    # keyless local single-user mode no identity is needed; querying /users/me
+    # would produce an expected 401 and the agent-connection lookup may have
+    # no matching session. Keep those probes for credential-backed operation.
+    data = load_resolved(session_key=session_key, identity=bool(env_api_key))
     if data:
         service_url = env_service_url or str(data.get("base_url", "") or "").strip()
         if service_url:
