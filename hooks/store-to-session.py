@@ -416,23 +416,23 @@ def _check_memory_credit(payload: dict) -> None:
     hook_log("memory_credit", result)
 
 
-async def _store_assistant_stop(payload: dict) -> None:
+async def _store_assistant_stop(payload: dict) -> bool:
     """Write a Stop-hook payload (final assistant message) as a QAEntry."""
     from _capture_policy import capture_enabled, sanitize
 
     if not capture_enabled():
-        return
+        return False
     payload = sanitize(payload)
     msg = str(payload.get("assistant_message") or payload.get("last_assistant_message") or "")
     if not msg or msg == "null":
-        return
+        return False
 
     msg = _truncate_str(msg, _MAX_ASSISTANT_BYTES)
 
     session_id, dataset, _user_id = _load_session()
     if not session_id:
         hook_log("no_session_id", {"event": "stop"})
-        return
+        return False
 
     runtime = resolve_runtime_mode()
     hook_log(
@@ -464,7 +464,7 @@ async def _store_assistant_stop(payload: dict) -> None:
         # The worker counts delivered entries toward the every-N improve trigger.
         enqueue(dataset, session_id, entry, "answer")
         bump_save_counter(session_id, "answer", buffered=True)
-        return
+        return True
 
     if not server_usable(runtime.get("base_url", "")):
         # Server unreachable (stale marker AND a failed probe): buffer the
@@ -473,7 +473,7 @@ async def _store_assistant_stop(payload: dict) -> None:
         append_warmup_entry(dataset, session_id, entry)
         bump_save_counter(session_id, "answer", buffered=True)
         hook_log("store_buffered_warming", {"hook": "stop"})
-        return
+        return True
 
     phase_begin("saving")
     try:
@@ -506,6 +506,7 @@ async def _store_assistant_stop(payload: dict) -> None:
                 {"hook": "stop", "status": status, "error": str(exc)[:200]},
             )
             notify(f"stop store failed, buffered for replay ({exc})")
+            return True
         else:
             if status == 402:
                 record_payment_required("save")
@@ -514,7 +515,8 @@ async def _store_assistant_stop(payload: dict) -> None:
                 {"error": str(exc)[:200], "status": status, "buffered": False},
             )
             notify(f"stop store failed ({exc})")
-        return
+            return False
+        return False
 
     phase_end("saving", count=1 if result else 0, ok=bool(result))
     if result:
@@ -532,6 +534,7 @@ async def _store_assistant_stop(payload: dict) -> None:
         count, should_improve = bump_turn_counter(session_id)
         if should_improve:
             await _fire_improve_background(dataset, session_id, reason=f"turn_{count}")
+    return bool(result)
 
 
 def _maybe_reingest_code_repo(payload: dict) -> None:
@@ -614,6 +617,7 @@ def main():
         return
 
     is_stop = "--stop" in sys.argv
+    stop_stored = False
     try:
         with quiet_hook_output("store-to-session"):
             if is_stop:
@@ -621,7 +625,7 @@ def main():
                     _check_memory_credit(payload)
                 except Exception as exc:
                     hook_log("memory_credit_failed", {"error": str(exc)[:200]})
-                asyncio.run(_store_assistant_stop(payload))
+                stop_stored = bool(asyncio.run(_store_assistant_stop(payload)))
                 # End-of-turn code-graph freshness: independent of whether an
                 # assistant message was stored (edits happen either way).
                 if not cloud_enabled():
@@ -630,6 +634,12 @@ def main():
                 asyncio.run(_store_tool_call(payload))
     except Exception as exc:
         hook_log("run_exception", {"stop": is_stop, "error": str(exc)[:200]})
+        stop_stored = False
+
+    # Only the OpenCode adapter consumes this acknowledgement. Other hook hosts
+    # retain their existing stdout contract.
+    if is_stop and str(os.environ.get("COGNEE_HOST_RUNTIME", "")).strip().lower() == "opencode":
+        sys.stdout.write(json.dumps({"cognee": {"stopStored": stop_stored}}) + "\n")
 
 
 if __name__ == "__main__":

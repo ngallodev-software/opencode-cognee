@@ -262,7 +262,12 @@ def get_dataset(config: dict) -> str:
 
 def is_cloud_mode(config: dict) -> bool:
     """Check if cloud/remote mode is configured (or forced by the backend switch)."""
-    return bool(config.get("base_url")) or config.get("_forced_backend") == "cloud"
+    forced = config.get("_forced_backend")
+    if forced == "local":
+        return False
+    if forced == "cloud":
+        return True
+    return bool(config.get("base_url"))
 
 
 def _cloud_http_request(

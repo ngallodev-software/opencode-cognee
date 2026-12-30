@@ -40,6 +40,18 @@ export function extractSystemMessage(stdout: string): string {
   }
 }
 
+/** Extract the explicit Stop-save acknowledgement emitted by the OpenCode hook. */
+export function extractStopStored(stdout: string): boolean | undefined {
+  const text = stdout.trim()
+  if (!text) return undefined
+  try {
+    const value = JSON.parse(text)?.cognee?.stopStored
+    return typeof value === "boolean" ? value : undefined
+  } catch {
+    return undefined
+  }
+}
+
 /**
  * Runs the existing Claude/Codex hook scripts unchanged, feeding them the
  * payload shape they already understand.
@@ -52,8 +64,17 @@ export class Bridge {
       ...process.env,
       COGNEE_SESSION_KEY: sessionID,
       COGNEE_SESSION_PREFIX: "opencode",
+      COGNEE_HOST_RUNTIME: "opencode",
       COGNEE_AGENT_NAME: "opencode-agent",
       COGNEE_BASE_URL: this.config.baseUrl,
+      COGNEE_AUTO_CAPTURE: this.config.autoCapture ? "1" : "0",
+      ...(this.config.localApiUrl
+        ? {
+            COGNEE_LOCAL_API_URL: this.config.localApiUrl,
+            COGNEE_BACKEND: "local",
+            COGNEE_CLAUDE_BACKEND: "local",
+          }
+        : {}),
       // The hooks' update check compares against the Claude Code marketplace
       // release, which says nothing about this plugin.
       COGNEE_UPDATE_CHECK: process.env.COGNEE_UPDATE_CHECK ?? "off",
@@ -113,6 +134,7 @@ export class Bridge {
           cwd: process.cwd(),
           env: this.envFor(sessionID),
           stdio: ["pipe", "pipe", "pipe"],
+          windowsHide: true,
         })
       } catch (error) {
         resolve({ code: null, stdout, stderr: String(error), timedOut: false })

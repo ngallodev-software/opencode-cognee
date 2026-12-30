@@ -4,6 +4,7 @@ import { join } from "node:path"
 
 export interface CogneeConfig {
   baseUrl: string
+  localApiUrl: string
   apiKey: string
   dataset?: string
   python: string
@@ -63,10 +64,15 @@ export function resolveConfig(
   const bool = (value: unknown, fallback: boolean): boolean =>
     typeof value === "boolean" ? value : fallback
 
+  const localApiUrl =
+    str(opts.localApiUrl) ||
+    str(process.env.COGNEE_LOCAL_API_URL) ||
+    str(fileEnv.COGNEE_LOCAL_API_URL)
   const baseUrl =
     str(opts.baseUrl) ||
     str(process.env.COGNEE_BASE_URL) ||
     str(fileEnv.COGNEE_BASE_URL) ||
+    localApiUrl ||
     "http://localhost:8011"
   const apiKey =
     str(opts.apiKey) ||
@@ -81,6 +87,7 @@ export function resolveConfig(
 
   return {
     baseUrl,
+    localApiUrl,
     apiKey,
     dataset,
     python: str(opts.python) || "python3",

@@ -1,0 +1,75 @@
+= Local Cognee API Routing and Capture Controls
+:toc:
+:sectnums:
+
+== Requirements
+
+* OpenCode users must be able to target a self-hosted Cognee HTTP API without relying on the default localhost endpoint.
+* A configured local API must be treated as the local backend, not as Cognee Cloud; it must not initiate cloud authentication.
+* The `autoCapture=false` option must disable all automatic persistence paths, including prompt capture, tool traces, assistant-turn capture, compaction capture, idle/stop processing, session-end synchronization, and detached capture watchers.
+* Automatic recall must remain independently configurable and usable when automatic capture is disabled.
+
+== Specification
+
+=== Local endpoint resolution
+
+The plugin resolves `localApiUrl` from, in order:
+
+. The plugin option `localApiUrl`.
+. The process environment variable `COGNEE_LOCAL_API_URL`.
+. The shared `~/.cognee/.env` value `COGNEE_LOCAL_API_URL`.
+
+When no explicit `baseUrl` or `COGNEE_BASE_URL` is configured, the resolved local endpoint is also used as the base URL fallback.
+
+=== Backend selection
+
+The TypeScript bridge exports the local endpoint and explicitly sets both the shared and plugin-specific backend switches to local whenever a local endpoint is configured. This takes precedence over a cloud selection in the shared environment file. The Python hook configuration honors the forced local selection before considering a configured base URL, preventing a local endpoint from being interpreted as a cloud deployment.
+
+
+=== Single-user local API without an API key
+
+Cognee can run as a single-user local service with backend access control
+disabled. In that mode, memory data-plane requests are intentionally
+unauthenticated and are attributed by Cognee to its default user. The
+plugin therefore treats a missing API key as acceptable only when its
+effective backend is explicitly local and the configured API URL is a
+loopback address. This is a readiness decision, not an authentication
+bypass: the requested Cognee endpoint still decides whether the operation
+is allowed and any 401/403 response remains an error.
+
+Identity discovery is skipped by default whenever no API key is resolved,
+including prompt capture, compaction, session sync and dataset management.
+The /users/me and agent-connection lookups are authenticated control-plane
+routes and are not required for the local single-user data path. When a key
+is available, identity lookup continues as before; callers can explicitly
+disable it for hot paths such as ordinary recall.
+
+=== Capture control
+
+The bridge passes `COGNEE_AUTO_CAPTURE=1|0` to every hook process. When disabled:
+
+* The session manager skips prompt, tool, stop, compaction, and session-end capture hooks.
+* Session-start skips idle and exit watcher processes.
+* Recall remains available when `autoRecall=true`.
+
+== Acceptance Criteria
+
+* A plugin option overrides both the process environment and shared environment file for the local API URL.
+* The process environment overrides the shared environment file.
+* The shared environment file is used when no higher-priority value exists.
+* Local mode wins over cloud URL/key variables and does not enter cloud mode.
+* `autoCapture=false` causes no automatic write/sync hook to run.
+* `autoCapture=true` retains the existing capture lifecycle.
+
+== Acceptance Tests and Evidence
+
+The repository test command is `npm test`. It performs TypeScript type-checking, Node lifecycle/configuration tests, and Python backend/watcher tests.
+
+Local verification on 2026-12-27:
+
+* `npm ci` completed successfully from the committed lockfile.
+* `npm test` passed: 6 TypeScript tests and 9 Python tests.
+* OpenCode 2.7.0 loaded the plugin and completed an isolated fake-API lifecycle smoke test. The fake server observed recall and remember requests.
+* The installed Cognee API 1.6.19-local returned one record for a read-only recall test.
+* Real capture and final-session synchronization were not verified: the API returned HTTP 401 from `/api/v1/users/me`, and no server API key was configured. No write test was performed against the production dataset.
+* `npm audit` reported 15 moderate and 1 high transitive dependency advisories in the `@opencode/plugin@2.7.0` dependency tree. A non-forced audit-fix dry run proposed no dependency changes; no forced upgrades were applied.

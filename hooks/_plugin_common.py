@@ -1089,6 +1089,20 @@ def list_writable_datasets(user_id: str = "", *, timeout: float = 15.0) -> dict:
          "filtered": bool}
     """
     items = list_readable_datasets(timeout=timeout)
+    if not user_id and not _api_key().strip() and service_url_is_local(_local_api_url()):
+        # In a local single-user server without backend access control, all
+        # readable datasets belong to the default user. There is no API user
+        # identity or ACL boundary to resolve, so show the readable datasets
+        # without calling authenticated /users/me or agent-connection routes.
+        rows = [{**item, "writable": None} for item in items]
+        return {
+            "user_id": "",
+            "datasets": rows,
+            "readonly": [],
+            "readonly_ids": [],
+            "hidden_readonly": 0,
+            "filtered": False,
+        }
     if not user_id:
         # The key's own user, from the data plane: the connection lookup serves
         # it with or without a session name (the key identifies the user), on
@@ -1253,11 +1267,13 @@ def _resolve_agent_name() -> str:
     return _normalize("claude-code-agent")
 
 
-def load_resolved(session_key: str = "", *, identity: bool = True) -> dict:
+def load_resolved(session_key: str = "", *, identity: bool | None = None) -> dict:
     """Resolve local session state, optionally enriching identity over HTTP.
 
-    Prompt recall only needs local fields. Passing ``identity=False`` keeps
-    identity probes outside that latency-sensitive path.
+    By default, identity discovery is enabled only when an API key is
+    available. A keyless local single-user Cognee server does not expose
+    authenticated identity endpoints, and its requests already run as the
+    default user. Callers may still explicitly override this decision.
     """
     resolved: dict = {}
 
@@ -1286,6 +1302,10 @@ def load_resolved(session_key: str = "", *, identity: bool = True) -> dict:
     if api_key:
         resolved["api_key"] = api_key
 
+    # Never probe authenticated user/agent endpoints without credentials.
+    # This is the normal single-user mode when backend access control is off.
+    if identity is None:
+        identity = bool(api_key)
     if not identity:
         return resolved
 
@@ -3341,7 +3361,22 @@ def resolved_http_endpoint_auth() -> tuple[str, str]:
 
 def http_api_ready() -> bool:
     service_url, api_key = resolved_http_endpoint_auth()
-    return bool(service_url and api_key)
+    if not service_url:
+        return False
+    if api_key:
+        return True
+
+    # Local single-user Cognee deployments may intentionally disable API
+    # authentication. Permit a keyless request only when the plugin has
+    # explicitly selected local mode AND the endpoint is loopback. The
+    # actual API request remains authoritative: an auth-enabled server will
+    # still reject it with 401/403. Never relax the cloud/remote path.
+    backend = str(
+        os.environ.get("COGNEE_CLAUDE_BACKEND")
+        or os.environ.get("COGNEE_BACKEND")
+        or ""
+    ).strip().lower()
+    return backend in ("local", "native", "sdk") and service_url_is_local(service_url)
 
 
 def probe_health(service_url: str = "", timeout: float = 1.0) -> str:
